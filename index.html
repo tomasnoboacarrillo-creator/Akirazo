@@ -99,7 +99,7 @@ const S=[
 ];
 const R=[-3,2,-1.5,3,-2.5,1.5,-1,2.5,-2,1];
 const $=id=>document.getElementById(id);
-let items=[],cur=0,extra=[],sb=null;
+let items=[],cur=0,extra=[],sb=null,initErr="";
 const SB_URL="https://agojpwlmyzyqodqljgvm.supabase.co",SB_KEY="sb_publishable_azcuD8eZmuE13EReMtuezg_gpNkDAIT";
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}}),{threshold:.08});
 function build(){
@@ -181,7 +181,7 @@ async function loadRemote(){
 }
 async function add(rows){
   const st=$("st"),pn=$("pn");
-  if(!sb){st.textContent="El álbum aún no está conectado para recibir fotos.";pn.querySelectorAll("button").forEach(x=>x.disabled=false);return}
+  if(!sb){st.textContent="El álbum aún no está conectado para recibir fotos"+(initErr?" ("+initErr+")":"")+".";pn.querySelectorAll("button").forEach(x=>x.disabled=false);return}
   st.textContent="Subiendo…";
   try{
     for(const {f,i} of rows){
@@ -193,16 +193,17 @@ async function add(rows){
       keep(r.data.id,tk);
     }
     pn.textContent="";st.textContent="Listo, gracias por sumar tus fotos.";await loadRemote();
-  }catch(e){st.textContent="No se pudo subir. Intenta de nuevo.";pn.querySelectorAll("button").forEach(x=>x.disabled=false)}
+  }catch(e){st.textContent="No se pudo subir: "+String((e&&e.message)||e).slice(0,110);pn.querySelectorAll("button").forEach(x=>x.disabled=false)}
 }
 $("fi").onchange=e=>{if(e.target.files.length)pick(e.target.files);e.target.value=""};
 build();
 (async()=>{
   try{
-    if(!window.supabase||SB_URL.startsWith("PEGA"))return;
+    if(!window.supabase){initErr="no cargó lib/supabase.js";return}
+    if(SB_URL.startsWith("PEGA")){initErr="faltan las claves";return}
     sb=supabase.createClient(SB_URL,SB_KEY);
     await loadRemote();
-  }catch(e){}
+  }catch(e){if(!sb)initErr=String(e.message||e).slice(0,90)}
 })();
 </script>
 </body>
